@@ -22,6 +22,7 @@ class StoreMediaRequest extends FormRequest
             'release_year' => ['required', 'integer', 'min:1888', "max:{$maxYear}"],
             'duration' => ['required', 'integer', 'min:1'],
             'description' => ['nullable', 'string'],
+            'thumbnail' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 
@@ -38,6 +39,10 @@ class StoreMediaRequest extends FormRequest
             'duration.required' => 'Durasi media wajib diisi.',
             'duration.integer' => 'Durasi media harus berupa angka (dalam menit).',
             'duration.min' => 'Durasi media minimal 1 menit.',
+            'thumbnail.file' => 'Thumbnail harus berupa file yang valid.',
+            'thumbnail.image' => 'Thumbnail harus berupa file gambar.',
+            'thumbnail.mimes' => 'Format thumbnail harus jpg, jpeg, png, atau webp.',
+            'thumbnail.max' => 'Ukuran file thumbnail maksimal 2 MB (2048 KB).',
         ];
     }
 }

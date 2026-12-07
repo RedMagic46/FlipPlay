@@ -17,11 +17,32 @@ class UserCollectionApiTest extends TestCase
         $this->seed();
     }
 
-    public function test_can_get_user_collection_list(): void
+    private function loginUser(): string
+    {
+        $response = $this->postJson('/api/auth/login', [
+            'email' => 'naufal@flipplay.test',
+            'password' => 'password123',
+        ]);
+
+        return $response->json('data.access_token');
+    }
+
+    public function test_user_collection_endpoints_require_authentication(): void
     {
         $user = User::where('name', 'Naufal')->firstOrFail();
+        $media = Media::where('title', 'Oppenheimer')->firstOrFail();
 
-        $response = $this->getJson("/api/users/{$user->id}/collections");
+        $this->getJson("/api/users/{$user->id}/collections")->assertStatus(401);
+        $this->postJson("/api/users/{$user->id}/collections", ['media_id' => $media->id])->assertStatus(401);
+        $this->deleteJson("/api/users/{$user->id}/collections/{$media->id}")->assertStatus(401);
+    }
+
+    public function test_can_get_user_collection_list(): void
+    {
+        $token = $this->loginUser();
+        $user = User::where('name', 'Naufal')->firstOrFail();
+
+        $response = $this->withToken($token)->getJson("/api/users/{$user->id}/collections");
 
         $response->assertStatus(200)
             ->assertJsonStructure([
@@ -58,10 +79,11 @@ class UserCollectionApiTest extends TestCase
 
     public function test_can_add_media_to_user_collection_happy_path(): void
     {
+        $token = $this->loginUser();
         $user = User::where('name', 'Naufal')->firstOrFail();
         $media = Media::where('title', 'Oppenheimer')->firstOrFail();
 
-        $response = $this->postJson("/api/users/{$user->id}/collections", [
+        $response = $this->withToken($token)->postJson("/api/users/{$user->id}/collections", [
             'media_id' => $media->id,
             'notes' => 'Menambahkan film Oppenheimer ke antrean tontonan',
         ]);
@@ -87,10 +109,11 @@ class UserCollectionApiTest extends TestCase
 
     public function test_cannot_add_same_media_twice_to_user_collection_failure_path(): void
     {
+        $token = $this->loginUser();
         $user = User::where('name', 'Naufal')->firstOrFail();
         $media = Media::where('title', 'Interstellar')->firstOrFail();
 
-        $response = $this->postJson("/api/users/{$user->id}/collections", [
+        $response = $this->withToken($token)->postJson("/api/users/{$user->id}/collections", [
             'media_id' => $media->id,
             'notes' => 'Mencoba menambahkan lagi',
         ]);
@@ -108,9 +131,10 @@ class UserCollectionApiTest extends TestCase
 
     public function test_cannot_add_non_existent_media_to_user_collection_failure_path(): void
     {
+        $token = $this->loginUser();
         $user = User::where('name', 'Naufal')->firstOrFail();
 
-        $response = $this->postJson("/api/users/{$user->id}/collections", [
+        $response = $this->withToken($token)->postJson("/api/users/{$user->id}/collections", [
             'media_id' => 99999,
         ]);
 
@@ -123,10 +147,11 @@ class UserCollectionApiTest extends TestCase
 
     public function test_can_remove_media_from_user_collection_happy_path(): void
     {
+        $token = $this->loginUser();
         $user = User::where('name', 'Naufal')->firstOrFail();
         $media = Media::where('title', 'Inception')->firstOrFail();
 
-        $response = $this->deleteJson("/api/users/{$user->id}/collections/{$media->id}");
+        $response = $this->withToken($token)->deleteJson("/api/users/{$user->id}/collections/{$media->id}");
 
         $response->assertStatus(200)
             ->assertJson([
@@ -142,10 +167,11 @@ class UserCollectionApiTest extends TestCase
 
     public function test_cannot_remove_media_not_in_user_collection_failure_path(): void
     {
+        $token = $this->loginUser();
         $user = User::where('name', 'Naufal')->firstOrFail();
         $media = Media::where('title', 'Oppenheimer')->firstOrFail();
 
-        $response = $this->deleteJson("/api/users/{$user->id}/collections/{$media->id}");
+        $response = $this->withToken($token)->deleteJson("/api/users/{$user->id}/collections/{$media->id}");
 
         $response->assertStatus(404)
             ->assertJson([

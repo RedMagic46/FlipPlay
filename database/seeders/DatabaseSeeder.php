@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'naufal@flipplay.test'],
             [
                 'name' => 'Naufal',
+                'role' => User::ROLE_USER,
                 'password' => Hash::make('password123'),
                 'membership_type' => 'Regular',
             ]
@@ -24,6 +25,17 @@ class DatabaseSeeder extends Seeder
             ['email' => 'andi@flipplay.test'],
             [
                 'name' => 'Andi',
+                'role' => User::ROLE_USER,
+                'password' => Hash::make('password123'),
+                'membership_type' => 'Platinum VIP',
+            ]
+        );
+
+        $creator = User::firstOrCreate(
+            ['email' => 'creator@flipplay.test'],
+            [
+                'name' => 'FlipPlay Creator',
+                'role' => User::ROLE_CREATOR,
                 'password' => Hash::make('password123'),
                 'membership_type' => 'Platinum VIP',
             ]
@@ -32,6 +44,7 @@ class DatabaseSeeder extends Seeder
         $media1 = Media::firstOrCreate(
             ['title' => 'Interstellar'],
             [
+                'creator_id' => $creator->id,
                 'type' => 'Movie',
                 'genre' => 'Sci-Fi',
                 'release_year' => 2014,
@@ -43,6 +56,7 @@ class DatabaseSeeder extends Seeder
         $media2 = Media::firstOrCreate(
             ['title' => 'Inception'],
             [
+                'creator_id' => $creator->id,
                 'type' => 'Movie',
                 'genre' => 'Sci-Fi',
                 'release_year' => 2010,
@@ -54,6 +68,7 @@ class DatabaseSeeder extends Seeder
         $media3 = Media::firstOrCreate(
             ['title' => 'The Dark Knight'],
             [
+                'creator_id' => $creator->id,
                 'type' => 'Movie',
                 'genre' => 'Action',
                 'release_year' => 2008,
@@ -65,6 +80,7 @@ class DatabaseSeeder extends Seeder
         $media4 = Media::firstOrCreate(
             ['title' => 'Oppenheimer'],
             [
+                'creator_id' => $creator->id,
                 'type' => 'Movie',
                 'genre' => 'Biography',
                 'release_year' => 2023,
@@ -76,6 +92,7 @@ class DatabaseSeeder extends Seeder
         $media5 = Media::firstOrCreate(
             ['title' => 'Spirited Away'],
             [
+                'creator_id' => $creator->id,
                 'type' => 'Anime',
                 'genre' => 'Animation',
                 'release_year' => 2001,

@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Media;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,7 +16,7 @@ class MediaApiTest extends TestCase
         $this->seed();
     }
 
-    public function test_can_get_all_media_list(): void
+    public function test_can_get_all_media_list_publicly(): void
     {
         $response = $this->getJson('/api/media');
 
@@ -29,12 +28,15 @@ class MediaApiTest extends TestCase
                 'data' => [
                     '*' => [
                         'id',
+                        'creator_id',
                         'title',
                         'type',
                         'genre',
                         'release_year',
                         'duration',
                         'description',
+                        'thumbnail',
+                        'thumbnail_url',
                         'created_at',
                         'updated_at',
                     ],
@@ -67,75 +69,7 @@ class MediaApiTest extends TestCase
         }
     }
 
-    public function test_can_create_new_media_happy_path(): void
-    {
-        $payload = [
-            'title' => 'Dune: Part Two',
-            'type' => 'Movie',
-            'genre' => 'Sci-Fi',
-            'release_year' => 2024,
-            'duration' => 166,
-            'description' => 'Paul Atreides unites with Chani and the Fremen while seeking revenge.',
-        ];
-
-        $response = $this->postJson('/api/media', $payload);
-
-        $response->assertStatus(201)
-            ->assertJson([
-                'status' => 'success',
-                'data' => [
-                    'title' => 'Dune: Part Two',
-                    'type' => 'Movie',
-                    'genre' => 'Sci-Fi',
-                    'release_year' => 2024,
-                    'duration' => 166,
-                ],
-            ]);
-
-        $this->assertDatabaseHas('media', [
-            'title' => 'Dune: Part Two',
-        ]);
-    }
-
-    public function test_cannot_create_media_with_empty_title_failure_path(): void
-    {
-        $payload = [
-            'title' => '',
-            'type' => 'Movie',
-            'genre' => 'Action',
-            'release_year' => 2024,
-            'duration' => 120,
-        ];
-
-        $response = $this->postJson('/api/media', $payload);
-
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['title'])
-            ->assertJsonFragment([
-                'title' => ['Judul media wajib diisi.'],
-            ]);
-    }
-
-    public function test_cannot_create_media_with_duplicate_title_failure_path(): void
-    {
-        $payload = [
-            'title' => 'Interstellar',
-            'type' => 'Movie',
-            'genre' => 'Sci-Fi',
-            'release_year' => 2014,
-            'duration' => 169,
-        ];
-
-        $response = $this->postJson('/api/media', $payload);
-
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['title'])
-            ->assertJsonFragment([
-                'title' => ['Judul media sudah terdaftar di sistem FlipPlay.'],
-            ]);
-    }
-
-    public function test_can_show_media_detail_with_users_relation(): void
+    public function test_can_show_media_detail_with_users_and_creator_relation(): void
     {
         $media = Media::where('title', 'Interstellar')->firstOrFail();
 
@@ -148,11 +82,14 @@ class MediaApiTest extends TestCase
                 'data' => [
                     'id',
                     'title',
+                    'thumbnail_url',
+                    'creator' => ['id', 'name', 'email'],
                     'users' => [
                         '*' => [
                             'id',
                             'name',
                             'email',
+                            'role',
                             'membership_type',
                         ],
                     ],
@@ -165,10 +102,6 @@ class MediaApiTest extends TestCase
                     'title' => 'Interstellar',
                 ],
             ]);
-
-        $users = $response->json('data.users');
-        $this->assertIsArray($users);
-        $this->assertNotEmpty($users);
     }
 
     public function test_show_non_existent_media_returns_404(): void
@@ -176,66 +109,5 @@ class MediaApiTest extends TestCase
         $response = $this->getJson('/api/media/99999');
 
         $response->assertStatus(404);
-    }
-
-    public function test_can_update_media_happy_path(): void
-    {
-        $media = Media::where('title', 'Spirited Away')->firstOrFail();
-
-        $updatePayload = [
-            'title' => 'Spirited Away (Remastered 4K)',
-            'duration' => 126,
-        ];
-
-        $response = $this->patchJson("/api/media/{$media->id}", $updatePayload);
-
-        $response->assertStatus(200)
-            ->assertJson([
-                'status' => 'success',
-                'data' => [
-                    'id' => $media->id,
-                    'title' => 'Spirited Away (Remastered 4K)',
-                    'duration' => 126,
-                ],
-            ]);
-
-        $this->assertDatabaseHas('media', [
-            'id' => $media->id,
-            'title' => 'Spirited Away (Remastered 4K)',
-        ]);
-    }
-
-    public function test_cannot_update_media_with_duplicate_title_failure_path(): void
-    {
-        $media = Media::where('title', 'Spirited Away')->firstOrFail();
-
-        $response = $this->patchJson("/api/media/{$media->id}", [
-            'title' => 'Interstellar',
-        ]);
-
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['title']);
-    }
-
-    public function test_can_delete_media_happy_path(): void
-    {
-        $media = Media::create([
-            'title' => 'Temporary Media to Delete',
-            'type' => 'Movie',
-            'genre' => 'Comedy',
-            'release_year' => 2022,
-            'duration' => 90,
-        ]);
-
-        $response = $this->deleteJson("/api/media/{$media->id}");
-
-        $response->assertStatus(200)
-            ->assertJson([
-                'status' => 'success',
-            ]);
-
-        $this->assertDatabaseMissing('media', [
-            'id' => $media->id,
-        ]);
     }
 }

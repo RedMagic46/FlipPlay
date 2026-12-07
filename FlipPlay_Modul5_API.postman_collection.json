@@ -1,0 +1,1078 @@
+{
+	"info": {
+		"_postman_id": "b7c8e912-4d3a-4e85-9a21-6c5f7b8e1105",
+		"name": "FlipPlay REST API - Modul 5 (JWT, RBAC, Creator Studio & File Upload)",
+		"description": "Postman Collection lengkap untuk pengujian FlipPlay REST API Modul 5 (Laravel 12). Mencakup Autentikasi JWT (Register, Login, Me, Logout & Blacklist Token), Pemisahan Public vs Protected Routes (auth:api), Otorisasi Role (RBAC user vs creator), Creator Studio CRUD, dan File Upload Thumbnail ke disk public (Happy Path & Failure Path).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "userToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "creatorToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "createdMediaId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "thumbnailUrl",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Autentikasi JWT",
+			"item": [
+				{
+					"name": "1.1 Register User Baru (Happy Path)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Budi Santoso\",\n    \"email\": \"budi@flipplay.test\",\n    \"password\": \"secret123\",\n    \"password_confirmation\": \"secret123\",\n    \"membership_type\": \"Premium\"\n}"
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/auth/register",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"auth",
+								"register"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "1.2 Register Mencoba Inject Role Creator (Tetap Jadi User)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Rina Tester\",\n    \"email\": \"rina@flipplay.test\",\n    \"password\": \"secret123\",\n    \"password_confirmation\": \"secret123\",\n    \"role\": \"creator\"\n}"
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/auth/register",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"auth",
+								"register"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "1.3 Register Gagal Validasi (Failure Path - 422)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"\",\n    \"email\": \"naufal@flipplay.test\",\n    \"password\": \"123\",\n    \"password_confirmation\": \"456\"\n}"
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/auth/register",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"auth",
+								"register"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "1.4 Login Sebagai User (Simpan userToken)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"if (res.data && res.data.access_token) {",
+									"    pm.collectionVariables.set('userToken', res.data.access_token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"naufal@flipplay.test\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/auth/login",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "1.5 Login Sebagai Creator (Simpan creatorToken)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"if (res.data && res.data.access_token) {",
+									"    pm.collectionVariables.set('creatorToken', res.data.access_token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"creator@flipplay.test\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/auth/login",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "1.6 Login Gagal Password Salah (Failure Path - 401)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"naufal@flipplay.test\",\n    \"password\": \"salah123\"\n}"
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/auth/login",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "1.7 Profil Saya / Me Dengan Token (Happy Path - 200)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userToken}}"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/auth/me",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"auth",
+								"me"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "1.8 Profil Saya / Me Tanpa Token (Failure Path - 401)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/auth/me",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"auth",
+								"me"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "1.9 Logout User (Blacklist Token - 200)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userToken}}"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/auth/logout",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"auth",
+								"logout"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "1.10 Pakai Ulang Token Setelah Logout (Failure Path - 401)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userToken}}"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/auth/me",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"auth",
+								"me"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Public Catalog Media",
+			"item": [
+				{
+					"name": "2.1 Daftar Media Publik (Tanpa Token - 200)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/media",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"media"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "2.2 Detail Media Publik (Tanpa Token - 200)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/media/1",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"media",
+								"1"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "2.3 Detail Media Tidak Ditemukan (Failure Path - 404)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/media/99999",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"media",
+								"99999"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Protected Users & Collections (auth:api)",
+			"item": [
+				{
+					"name": "3.1 Daftar Users Tanpa Token (Failure Path - 401)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/users",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"users"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "3.2 Daftar Users Dengan Token (Happy Path - 200)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userToken}}"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/users",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"users"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "3.3 Koleksi User 1 Dengan Token (Happy Path - 200)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userToken}}"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/users/1/collections",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"users",
+								"1",
+								"collections"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "3.4 Tambah Koleksi User 1 (Happy Path - 201)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"media_id\": 4,\n    \"notes\": \"Antrean tontonan akhir pekan\"\n}"
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/users/1/collections",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"users",
+								"1",
+								"collections"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Creator Studio & RBAC (role:creator)",
+			"item": [
+				{
+					"name": "4.1 Akses Creator Studio Tanpa Token (Failure Path - 401)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/creator/media",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"creator",
+								"media"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "4.2 Akses Creator Studio Dengan Role User (Failure Path - 403)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userToken}}"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/creator/media",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"creator",
+								"media"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "4.3 Tambah Konten Oleh Role User (Failure Path - 403)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"Percobaan Ilegal User\",\n    \"type\": \"Movie\",\n    \"genre\": \"Action\",\n    \"release_year\": 2025,\n    \"duration\": 120\n}"
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/creator/media",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"creator",
+								"media"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "4.4 Daftar Konten Creator Studio (Happy Path - 200)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{creatorToken}}"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/creator/media",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"creator",
+								"media"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "4.5 Buat Konten + Upload Thumbnail (Happy Path - 201)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"if (res.data && res.data.id) {",
+									"    pm.collectionVariables.set('createdMediaId', res.data.id);",
+									"}",
+									"if (res.data && res.data.thumbnail_url) {",
+									"    pm.collectionVariables.set('thumbnailUrl', res.data.thumbnail_url);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{creatorToken}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "Dune: Part Two",
+									"type": "text"
+								},
+								{
+									"key": "type",
+									"value": "Movie",
+									"type": "text"
+								},
+								{
+									"key": "genre",
+									"value": "Sci-Fi",
+									"type": "text"
+								},
+								{
+									"key": "release_year",
+									"value": "2024",
+									"type": "text"
+								},
+								{
+									"key": "duration",
+									"value": "166",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Paul Atreides unites with Chani and the Fremen.",
+									"type": "text"
+								},
+								{
+									"key": "thumbnail",
+									"type": "file",
+									"src": []
+								}
+							]
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/creator/media",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"creator",
+								"media"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "4.6 Detail Konten Creator Studio (Happy Path - 200)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{creatorToken}}"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/creator/media/{{createdMediaId}}",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"creator",
+								"media",
+								"{{createdMediaId}}"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "4.7 Update Konten Creator Studio (Happy Path - 200)",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{creatorToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"Dune: Part Two (IMAX Edition)\",\n    \"duration\": 168\n}"
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/creator/media/{{createdMediaId}}",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"creator",
+								"media",
+								"{{createdMediaId}}"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "4.8 Upload / Ganti Thumbnail Konten (Happy Path - 200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"if (res.data && res.data.thumbnail_url) {",
+									"    pm.collectionVariables.set('thumbnailUrl', res.data.thumbnail_url);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{creatorToken}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "thumbnail",
+									"type": "file",
+									"src": []
+								}
+							]
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/creator/media/{{createdMediaId}}/thumbnail",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"creator",
+								"media",
+								"{{createdMediaId}}",
+								"thumbnail"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "4.9 Buka URL Publik Thumbnail (Happy Path - 200)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{thumbnailUrl}}",
+							"host": [
+								"{{thumbnailUrl}}"
+							]
+						}
+					}
+				},
+				{
+					"name": "4.10 Upload File Tidak Valid / Non-Gambar (Failure Path - 422)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{creatorToken}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "thumbnail",
+									"type": "file",
+									"src": []
+								}
+							]
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/creator/media/{{createdMediaId}}/thumbnail",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"creator",
+								"media",
+								"{{createdMediaId}}",
+								"thumbnail"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				},
+				{
+					"name": "4.11 Hapus Konten Creator Studio (Happy Path - 200)",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{creatorToken}}"
+							}
+						],
+						"url": {
+							"raw": "http://127.0.0.1:8000/api/creator/media/{{createdMediaId}}",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"path": [
+								"api",
+								"creator",
+								"media",
+								"{{createdMediaId}}"
+							],
+							"protocol": "http",
+							"port": "8000"
+						}
+					}
+				}
+			]
+		}
+	]
+}
